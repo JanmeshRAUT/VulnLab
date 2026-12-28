@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, HTTPException, Depends, Request
 import random
 from fastapi.responses import JSONResponse, HTMLResponse
@@ -8,6 +9,7 @@ from app.services.validation_service import issue_flag_for_instance
 from app.api.deps import get_valid_instance
 from app.core.database import get_database
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/lab3", tags=["lab3"])
 
 
@@ -56,7 +58,8 @@ async def lab3_1_profile(variant: str, id: str, instance: dict = Depends(get_val
         record = await issue_flag_for_instance(instance['instance_id'], f'lab3:variation_{variant_suffix}')
         flag_value = record['flag_value'] if record else "FLAG{ERROR_GENERATING_FLAG}"
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("lab3 request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
     
     return JSONResponse({
         "username": id,
@@ -171,7 +174,8 @@ async def lab3_2_account(variant: str, request: Request, instance: dict = Depend
             record = await issue_flag_for_instance(instance['instance_id'], f'lab3:variation_{variant_suffix}')
             flag_value = record['flag_value'] if record else "FLAG{ERROR_GENERATING_FLAG}"
         except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+            logger.exception("lab3 request failed")
+            raise HTTPException(status_code=500, detail="Internal server error")
             
     return JSONResponse({
         "username": username,

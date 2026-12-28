@@ -1,9 +1,11 @@
+import logging
 from fastapi import APIRouter, HTTPException, Depends, Request
 from fastapi.responses import PlainTextResponse, JSONResponse, HTMLResponse
 from pydantic import BaseModel
 from app.api.deps import get_valid_instance
 from app.services.validation_service import issue_flag_for_instance
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/lab2", tags=["Lab 2"])
 
 @router.get("/1/{variant}/navigate")
@@ -79,7 +81,8 @@ async def lab2_1_delete_user(variant: str, user_id: int, instance: dict = Depend
         
         return JSONResponse({"success": True, "flag": flag_value})
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("lab2 request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 @router.get("/2/{variant}/navigate")
 async def lab2_2_navigate(variant: str, path: str = "/", instance: dict = Depends(get_valid_instance)):
@@ -141,7 +144,8 @@ async def lab2_2_delete_user(variant: str, user_id: int, instance: dict = Depend
         
         return JSONResponse({"success": True, "flag": flag_value})
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("lab2 request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 @router.get("/3/{variant}/navigate")
 async def lab2_3_navigate(variant: str, request: Request, path: str = "/", instance: dict = Depends(get_valid_instance)):
@@ -206,7 +210,8 @@ async def lab2_3_delete_user(variant: str, user_id: int, request: Request, insta
         
         return JSONResponse({"success": True, "flag": flag_value})
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("lab2 request failed")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 class LoginRequest(BaseModel):
     username: str
@@ -252,7 +257,8 @@ async def lab2_4_account(variant: str, id: str, request: Request, instance: dict
                 "api_key": flag_value
             })
         except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+            logger.exception("lab2 request failed")
+            raise HTTPException(status_code=500, detail="Internal server error")
     else:
         return JSONResponse({
             "name": "Standard User",
@@ -516,6 +522,7 @@ async def lab2_5_delete_student(variant: str, user_name: str, request: Request, 
             flag_value = record['flag_value'] if record else "FLAG{ERROR_GENERATING_FLAG}"
             return JSONResponse({"success": True, "message": "Student deleted successfully", "flag": flag_value})
         except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+            logger.exception("lab2 request failed")
+            raise HTTPException(status_code=500, detail="Internal server error")
             
     return JSONResponse({"success": True, "message": "Student deleted successfully"})

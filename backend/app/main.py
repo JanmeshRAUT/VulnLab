@@ -191,7 +191,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled exception processing {request.method} {request.url.path}: {exc}", exc_info=True)
     return JSONResponse(
         status_code=500,
-        content={"detail": f"Internal server error: {str(exc)}"}
+        content={"detail": "Internal server error"}
     )
 
 @app.get("/health")

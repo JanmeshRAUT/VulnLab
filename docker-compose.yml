@@ -1,35 +1,43 @@
-version: '3.8'
-
 services:
   backend:
     build: ./backend
-    ports:
-      - "8000:8000"
     environment:
-      - MONGO_URI=mongodb://mongo:27017/vulnlab
-      - SECRET_KEY=development_secret_key_change_in_production
-      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:8080
-      - ENVIRONMENT=development
+      ENVIRONMENT: prod
+      MONGO_URI: mongodb://vulnlab:${MONGO_PASSWORD:?set MONGO_PASSWORD}@mongo:27017/?authSource=admin
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+      SUPER_ADMIN_EMAILS: ${SUPER_ADMIN_EMAILS:?set SUPER_ADMIN_EMAILS}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      FRONTEND_URL: ${PUBLIC_URL:?set PUBLIC_URL}
+      # Trust the nginx container on Docker's private network
+      FORWARDED_ALLOW_IPS: 172.16.0.0/12,192.168.0.0/16,127.0.0.1
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
     build: ./frontend
     ports:
       - "8080:80"
-    environment:
-      - VITE_API_URL=http://localhost:8000
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
   mongo:
-    image: mongo:6.0
-    ports:
-      - "27017:27017"
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: vulnlab
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD}
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
 volumes:

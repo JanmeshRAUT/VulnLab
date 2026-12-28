@@ -114,11 +114,13 @@ async def auth_callback(request: Request):
         user_id = str(result.inserted_id)
         
     # Rotate session
+    next_url = request.session.get('oauth_next', '')
     request.session.clear()
     request.session['user_id'] = user_id
-    
-    next_url = request.session.pop('oauth_next', '')
-    target = f"{settings.FRONTEND_URL}{next_url}" if next_url.startswith("/") else f"{settings.FRONTEND_URL}/labs"
+
+    base = settings.FRONTEND_URL.rstrip('/')
+    is_local_path = next_url.startswith("/") and not next_url.startswith("//")
+    target = f"{base}{next_url}" if is_local_path else f"{base}/labs"
     return RedirectResponse(url=target)
 
 from pydantic import BaseModel, Field, EmailStr

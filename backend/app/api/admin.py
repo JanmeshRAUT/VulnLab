@@ -157,7 +157,7 @@ async def get_session_identity(request: Request) -> dict[str, str]:
     except Exception:
         user = None
         
-    if not user:
+    if not user or user.get("suspended", False):
         return {
             "email": "guest@vulnlab.local",
             "role": "student",
@@ -736,7 +736,7 @@ async def get_dashboard(
         }
     except Exception as e:
         logger.error("Error generating admin dashboard: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Server error generating dashboard: {str(e)}")
+        raise HTTPException(status_code=500, detail="Server error generating dashboard")
 
 
 @router.get("/students/{student_key}")
@@ -1122,6 +1122,10 @@ async def delete_student(request: Request, student_id: str):
     if not target_user:
         raise HTTPException(status_code=404, detail="Student not found")
         
+    target_role = normalize_role(str(target_user.get("role", "student")))
+    if target_role in ADMIN_ROLES and identity["role"] != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super_admin can delete staff accounts")
+
     if target_user.get("role") == "super_admin":
         super_admins = await db.users.count_documents({"role": "super_admin"})
         if super_admins <= 1:

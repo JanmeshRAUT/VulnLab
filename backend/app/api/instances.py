@@ -39,6 +39,15 @@ async def launch(req: LaunchRequest, request: Request, user: dict = Depends(get_
         if permission != "Allowed":
             raise HTTPException(status_code=403, detail="You do not have permission to access this lab.")
 
+        variant_doc = await db.variant_access.find_one({
+            "student_id": {"$in": [student_key, user_id.lower()]},
+            "lab_id": normalized_lab,
+            "variant_id": req.variant_id,
+            "permission": {"$ne": "Allowed"},
+        })
+        if variant_doc:
+            raise HTTPException(status_code=403, detail="You do not have permission to access this variant.")
+
     instance = await create_instance(user_id, req.lab_id, req.variant_id)
     return InstanceResponse(**instance)
 

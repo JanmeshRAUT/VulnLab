@@ -34,6 +34,24 @@
 
 ## 2. Deployment Instructions
 
+### Self-hosting with Docker Compose
+Create a `.env` file next to `docker-compose.yml`:
+```bash
+SECRET_KEY=            # python -c "import secrets; print(secrets.token_hex(32))"
+MONGO_PASSWORD=        # hex only, generate the same way (it goes into a URI)
+SUPER_ADMIN_EMAILS=    # admin@university.edu
+ALLOWED_EMAIL_DOMAINS= # university.edu (empty accepts any Google account)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+PUBLIC_URL=            # https://lab.university.edu
+```
+Then run `docker compose up -d --build`. The site listens on port 8080. Put a TLS-terminating proxy in front of it: session cookies are `Secure`, so sign-in over plain HTTP only works on `localhost`. Add `<PUBLIC_URL>/api/auth/callback` to the Google OAuth client's redirect URIs.
+
+Behind that extra proxy, all visitors can appear to share one IP address, which affects the per-IP sign-in limit. Configure nginx's `real_ip` module for your proxy if so.
+
+### Scaling note
+Rate-limit counters are held in memory per process. With `--workers 2` or several replicas, the effective limits are multiplied accordingly.
+
 ### Deploying the Backend on Render
 1. Connect the GitHub repository to Render.
 2. Select **Blueprint** using `render.yaml` or create a **Web Service** manually.
@@ -57,7 +75,7 @@
 
 ### MongoDB Atlas Setup
 - **Network Access**: Add Render egress IP ranges or enable IP access lists with strict restrictions.
-- **Indexes**: VulnLab automatically creates unique and TTL indexes at startup.
+- **Indexes**: VulnLab automatically creates its indexes at startup.
 
 ### Backup Strategy
 ```bash
@@ -86,7 +104,7 @@ mongorestore --uri="mongodb+srv://<user>:<password>@cluster.mongodb.net/vuln_eco
 
 ## 5. Security Incident Response Checklist
 1. **Immediate Revocation**:
-   - If an account is compromised, suspend the account via `/api/admin/users/{id}/suspend` or MongoDB update (`is_active: false`). Suspended accounts lose access immediately.
+   - If an account is compromised, set `suspended: true` on the user's document in the MongoDB `users` collection (there is no suspend API endpoint yet). Suspended accounts lose access on their next request.
 2. **Session Flush**:
    - Rotate `SECRET_KEY` in Render to immediately invalidate all student/admin session cookies.
 3. **Audit Trail Review**:
